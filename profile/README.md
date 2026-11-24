@@ -1,0 +1,48 @@
+<img src="https://raw.githubusercontent.com/D-Modem/brand/main/banner/suite.png" alt="D-Modem: an open V.92 softmodem suite" width="100%">
+
+# D-Modem
+
+D-Modem is an open V.92 softmodem. It connects dial-up modems, terminals and old computers to modern telephone systems through SIP and VoIP.
+
+The D-Modem suite contains the modem, apps for desktop and mobile, open hardware, and services for modem callers. Its aim is to work with as many standards, external modems and hosts as possible.
+
+For more information, go to the suite website, [d-modem.github.io](https://d-modem.github.io/).
+
+## The modem
+
+| Repository | What it is |
+| --- | --- |
+| [D-Modem](https://github.com/D-Modem/D-Modem) | The V.92 softmodem: dmodemd, libdmodem and the Asterisk, FreeSWITCH and ARI modules |
+| [app](https://github.com/D-Modem/app) | The D-Modem app for Android and iOS: a dial-up modem on a SIP call |
+| [gui](https://github.com/D-Modem/gui) | Native desktop apps for Windows, macOS and Linux |
+| [windows-driver](https://github.com/D-Modem/windows-driver) | A softmodem driver for Windows 95 to XP, with a usual COM port |
+| [hardware](https://github.com/D-Modem/hardware) | pico-serial: RP2040 serial adapters and phone-line USB sticks |
+
+## Services for callers
+
+| Repository | What it is |
+| --- | --- |
+| [login](https://github.com/D-Modem/login) | dmodem-login: the login, menu and LDAP provider for dial-up callers |
+| [bbs](https://github.com/D-Modem/bbs) | A bulletin board for telnet, SSH, TN3270 and modem callers |
+| [go3270](https://github.com/D-Modem/go3270) | A Go library for 3270 terminal servers, used by bbs |
+| [WebOne-go](https://github.com/D-Modem/WebOne-go) | An HTTP proxy that lets old web browsers open modern websites |
+| [retrossl](https://github.com/D-Modem/retrossl) | SSL 2.0, SSL 3.0 and TLS 1.0 for old clients, in Go |
+| [speaking-clock](https://github.com/D-Modem/speaking-clock) | A telephone speaking clock for Asterisk, FreePBX and FreeSWITCH |
+
+## Test tools
+
+| Repository | What it is |
+| --- | --- |
+| [modem-emu](https://github.com/D-Modem/modem-emu) | Runs the original firmware of old modems in software, for interoperability tests |
+| [courier-emu](https://github.com/D-Modem/courier-emu) | Runs the firmware of the USRobotics Courier modems, without the hardware |
+
+## The project
+
+| Repository | What it is |
+| --- | --- |
+| [brand](https://github.com/D-Modem/brand) | Logos, colours, type, the naming guide and the shared website theme |
+| [d-modem.github.io](https://github.com/D-Modem/d-modem.github.io) | The suite website |
+
+## Licence
+
+Most repositories use the AGPL-3.0-only licence, or a commercial licence from the D-Modem Authors. Some repositories use a different licence. Refer to the LICENSE file in each repository.
