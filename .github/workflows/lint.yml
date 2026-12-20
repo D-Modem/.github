@@ -1,0 +1,46 @@
+# Lint: actionlint examines the workflows of this repository, and
+# shellcheck (through actionlint) examines their "run" scripts. The
+# composite actions in actions/ are examined as YAML. docs/ci-details.md
+# must be the same as the text that tools/ci_details.py makes.
+name: Lint
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lint-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  actionlint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+          cache: false
+
+      - name: actionlint
+        run: |
+          go install github.com/rhysd/actionlint/cmd/actionlint@latest
+          "$(go env GOPATH)/bin/actionlint" -color
+
+      - name: Composite actions and templates are valid YAML
+        run: |
+          for f in actions/*/action.yml workflow-templates/*.yml; do
+            python3 -c 'import sys, yaml; yaml.safe_load(open(sys.argv[1]))' "$f" && echo "ok $f"
+          done
+
+      - name: docs/ci-details.md is up to date
+        run: python3 tools/ci_details.py --check

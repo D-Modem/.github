@@ -1,0 +1,115 @@
+# Go downstream (reusable).
+#
+# This workflow builds, vets and tests a downstream module (default:
+# D-Modem/bbs) against this checkout of the caller's module. It uses
+# "go mod edit -replace". Thus a change that breaks the downstream
+# module fails here, not when the downstream module next updates.
+#
+# With "same-branch: true", a pull request uses the downstream branch
+# that has the same name, if there is one. Else it uses main.
+#
+# With "require-use: true", the job stops with a notice when the
+# downstream go.mod does not name the module.
+#
+# Caller:
+#
+#   jobs:
+#     bbs:
+#       uses: D-Modem/.github/.github/workflows/go-downstream.yml@main
+#       with:
+#         module: github.com/D-Modem/login
+name: Go downstream
+
+on:
+  workflow_call:
+    inputs:
+      module:
+        description: The module path of the caller (for example github.com/D-Modem/login).
+        type: string
+        required: true
+      downstream:
+        description: The downstream repository.
+        type: string
+        default: D-Modem/bbs
+      same-branch:
+        description: On a pull request, use the downstream branch with the same name, if there is one.
+        type: boolean
+        default: false
+      require-use:
+        description: Stop with a notice when the downstream go.mod does not name the module.
+        type: boolean
+        default: false
+      test:
+        description: The commands to run in the downstream module.
+        type: string
+        default: go build ./... && go vet ./... && go test ./...
+      timeout-minutes:
+        description: The time limit of the job.
+        type: number
+        default: 20
+
+permissions:
+  contents: read
+
+env:
+  GOPRIVATE: github.com/D-Modem/*
+
+jobs:
+  downstream:
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: self
+          persist-credentials: false
+
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ inputs.downstream }}
+          path: downstream
+          persist-credentials: false
+
+      - name: Downstream branch of this pull request
+        if: inputs.same-branch && github.event_name == 'pull_request'
+        working-directory: downstream
+        env:
+          BRANCH: ${{ github.head_ref }}
+          REPO: ${{ inputs.downstream }}
+        run: |
+          if git fetch --depth 1 "https://github.com/$REPO.git" "$BRANCH" 2>/dev/null; then
+            git checkout FETCH_HEAD
+            echo "Using $REPO branch $BRANCH"
+          fi
+
+      - name: Does the downstream module use this module
+        id: uses
+        working-directory: downstream
+        env:
+          MODULE: ${{ inputs.module }}
+          REQUIRE: ${{ inputs.require-use }}
+        run: |
+          if [ "$REQUIRE" != true ] || grep -qF "$MODULE" go.mod; then
+            echo "yes=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::The downstream module does not use $MODULE yet: no build"
+          fi
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: downstream/go.mod
+          cache-dependency-path: downstream/go.sum
+
+      - name: Downstream against this module
+        if: steps.uses.outputs.yes == 'true'
+        working-directory: downstream
+        env:
+          MODULE: ${{ inputs.module }}
+        run: |
+          go mod edit -replace "$MODULE=../self"
+          go mod tidy
+
+      - name: Build and tests
+        if: steps.uses.outputs.yes == 'true'
+        working-directory: downstream
+        run: ${{ inputs.test }}

@@ -1,0 +1,14 @@
+# Auto-assign new issues to the project owner.
+# The shared workflow is in D-Modem/.github.
+name: Auto-assign issues
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  issues: write
+
+jobs:
+  assign:
+    uses: D-Modem/.github/.github/workflows/auto-assign.yml@main

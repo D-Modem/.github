@@ -1,0 +1,30 @@
+# CI for a Go module: gofmt, go.mod tidy, build, go vet and the tests.
+# The shared workflow is in D-Modem/.github: its header lists the inputs.
+name: CI
+
+on:
+  push:
+    branches: [$default-branch]
+    paths:
+      - '**'
+      - '!docs/**'
+      - '!**.md'
+      - '!LICENSE'
+  pull_request:
+    paths:
+      - '**'
+      - '!docs/**'
+      - '!**.md'
+      - '!LICENSE'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  go:
+    uses: D-Modem/.github/.github/workflows/go.yml@main

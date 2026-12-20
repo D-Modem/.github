@@ -1,0 +1,68 @@
+# Check the imports of Windows programs that clang-retro builds.
+#
+# The action runs check-imports.py of the clang-retro toolchain on each
+# file. The toolchain must be set up first
+# (clang-retro/dos-sdk/.github/actions/setup-toolchain): the action uses
+# $CLANG_RETRO. Older toolchain packages keep the script in
+# share/clang-dos. The action finds it in share/ where it is.
+#
+# - nt: when not empty, the check is for this Windows NT version (for
+#   example "4.0"), with --nt.
+# - ignore: when empty, the step fails if check-imports.py fails. When
+#   not empty, the step fails only if an "error:" line does not match
+#   this extended regular expression.
+# - forbid-dlls: when not empty, the step fails if a file imports a DLL
+#   whose name matches this extended regular expression (case is
+#   ignored). Example: "msvcrt|iphlpapi".
+name: Check Windows imports
+description: Run check-imports.py of clang-retro on Windows programs
+inputs:
+  files:
+    description: The programs to check (spaces or newlines between).
+    required: true
+  nt:
+    description: The Windows NT version to check for, or empty.
+    default: ""
+  ignore:
+    description: An extended regular expression of error lines to accept, or empty.
+    default: ""
+  forbid-dlls:
+    description: An extended regular expression of DLL names that must not be imported, or empty.
+    default: ""
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        FILES: ${{ inputs.files }}
+        NT: ${{ inputs.nt }}
+        IGNORE: ${{ inputs.ignore }}
+        FORBID: ${{ inputs.forbid-dlls }}
+      run: |
+        set -uo pipefail
+        [ -n "${CLANG_RETRO:-}" ] || { echo "::error::CLANG_RETRO is not set: set up the clang-retro toolchain first"; exit 1; }
+        check=$(find "$CLANG_RETRO/share" -name check-imports.py | head -1)
+        [ -n "$check" ] || { echo "::error::No check-imports.py in $CLANG_RETRO"; exit 1; }
+        args=()
+        [ -n "$NT" ] && args=(--nt "$NT")
+        fail=0
+        for f in $FILES; do
+          echo "== $f ${NT:+(NT $NT)}"
+          out=$(python3 "$check" "${args[@]}" "$f" 2>&1)
+          rc=$?
+          echo "$out"
+          if [ -z "$IGNORE" ]; then
+            [ "$rc" = 0 ] || fail=1
+          elif grep "error:" <<<"$out" | grep -Ev -- "$IGNORE"; then
+            fail=1
+          fi
+          if [ -n "$FORBID" ]; then
+            bad=$("$CLANG_RETRO/bin/llvm-objdump" -p "$f" | grep -iE "DLL Name: ($FORBID)" || true)
+            if [ -n "$bad" ]; then
+              echo "::error::$f imports a DLL that it must not import:"
+              echo "$bad"
+              fail=1
+            fi
+          fi
+        done
+        exit "$fail"

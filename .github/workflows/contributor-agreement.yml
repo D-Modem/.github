@@ -1,0 +1,97 @@
+# Contributor agreement (reusable).
+#
+# The contributor agreement is in CONTRIBUTING.md of each repository.
+# Each commit in a pull request must have a "Signed-off-by:" line with
+# the email of its author. This line tells that the author agrees to
+# the agreement for that commit.
+#
+# The check does not examine:
+# - merge commits;
+# - pull requests that the owner, an organization member or a bot opens;
+# - commits by an email in "exempt-emails" on a branch of the same
+#   repository. Only a person who can push to the repository can put
+#   them there. The same commits from a fork are examined.
+#
+# The caller must use pull_request_target. Thus the check is the copy on
+# the base branch, and a pull request cannot change it. The check reads
+# the commits through the API. It does not check out or run the code of
+# the pull request.
+#
+# Caller:
+#
+#   on:
+#     pull_request_target:
+#       types: [opened, synchronize, reopened]
+#   permissions:
+#     pull-requests: read
+#   jobs:
+#     sign-off:
+#       uses: D-Modem/.github/.github/workflows/contributor-agreement.yml@main
+name: Contributor agreement
+
+on:
+  workflow_call:
+    inputs:
+      exempt-emails:
+        description: >-
+          Author emails (comma between) that the check does not examine
+          on a branch of the same repository.
+        type: string
+        default: noreply@anthropic.com
+
+permissions:
+  pull-requests: read
+
+jobs:
+  sign-off:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    concurrency:
+      group: contributor-agreement-${{ github.repository }}-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/github-script@v9
+        env:
+          EXEMPT_EMAILS: ${{ inputs.exempt-emails }}
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            if (!pr) {
+              core.setFailed('This workflow needs a pull_request_target or pull_request event.');
+              return;
+            }
+            const exempt = ['OWNER', 'MEMBER'];
+            if (pr.user.type === 'Bot' || exempt.includes(pr.author_association)) {
+              core.info(`Opened by ${pr.user.login} (${pr.author_association}): not checked.`);
+              return;
+            }
+            const commits = await github.paginate(github.rest.pulls.listCommits, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: pr.number,
+              per_page: 100,
+            });
+            const sameRepo = pr.head.repo && pr.head.repo.full_name === pr.base.repo.full_name;
+            const exemptAuthors = new Set(process.env.EXEMPT_EMAILS.split(',')
+              .map(e => e.trim().toLowerCase()).filter(Boolean));
+            const missing = [];
+            for (const c of commits) {
+              if (c.parents.length > 1) continue;
+              const email = (c.commit.author.email || '').toLowerCase();
+              if (sameRepo && exemptAuthors.has(email)) continue;
+              const signed = [...c.commit.message.matchAll(/^Signed-off-by:.*<([^>]+)>\s*$/gim)]
+                .some(m => m[1].trim().toLowerCase() === email);
+              if (!signed) {
+                missing.push(`${c.sha.slice(0, 7)} ${c.commit.message.split('\n')[0]} (author ${email})`);
+              }
+            }
+            if (missing.length) {
+              core.setFailed(
+                'These commits have no "Signed-off-by:" line with their author\'s email, ' +
+                'which says you agree to the contributor agreement in CONTRIBUTING.md:\n  ' +
+                missing.join('\n  ') +
+                '\n\nTo add it: git rebase --signoff ' + pr.base.ref +
+                ' (or git commit --amend -s for the last commit), then force-push.');
+            } else {
+              core.info(`All ${commits.length} commits are signed off.`);
+            }

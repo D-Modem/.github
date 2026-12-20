@@ -1,0 +1,6 @@
+{
+  "name": "D-Modem auto-assign",
+  "description": "Adds the project owner as the assignee of each new issue.",
+  "iconName": "octicon person",
+  "categories": ["Automation"]
+}
