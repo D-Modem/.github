@@ -1,0 +1,205 @@
+# Go CI (reusable).
+#
+# This workflow builds and tests a Go module. It has three jobs:
+#
+# - build: gofmt, "go mod tidy -diff", the build, go vet, the tests and
+#   the "extra" commands. It uses the Go of "go-version", or else the Go
+#   of "go-version-file".
+# - oldest: the build and the tests on the oldest Go that the module
+#   supports. It runs only when "oldest-go" is not empty.
+# - cross: "go build ./..." for each GOOS in "cross-goos". It runs only
+#   when "cross-goos" is not empty.
+#
+# An empty command input skips its step.
+#
+# Caller:
+#
+#   on:
+#     push:
+#       branches: [main]
+#     pull_request:
+#   permissions:
+#     contents: read
+#   jobs:
+#     go:
+#       uses: D-Modem/.github/.github/workflows/go.yml@main
+#       with:
+#         oldest-go: "1.22"
+name: Go
+
+on:
+  workflow_call:
+    inputs:
+      go-version-file:
+        description: The file that gives the Go version (when go-version is empty).
+        type: string
+        default: go.mod
+      go-version:
+        description: The Go version of the build job. Empty uses go-version-file.
+        type: string
+        default: ""
+      toolchain-local:
+        description: Set GOTOOLCHAIN=local in the build job (no toolchain download).
+        type: boolean
+        default: false
+      packages:
+        description: The apt packages to install before the build (spaces between).
+        type: string
+        default: ""
+      cache:
+        description: Use the module and build cache of actions/setup-go.
+        type: boolean
+        default: true
+      gofmt:
+        description: Fail when a file is not gofmt'd.
+        type: boolean
+        default: true
+      tidy:
+        description: The module directories (spaces between) that must be tidy. Empty skips.
+        type: string
+        default: "."
+      build:
+        description: The build command.
+        type: string
+        default: go build ./...
+      vet:
+        description: The vet command.
+        type: string
+        default: go vet ./...
+      test:
+        description: The test command.
+        type: string
+        default: go test -race ./...
+      extra:
+        description: More commands after the tests.
+        type: string
+        default: ""
+      oldest-go:
+        description: The oldest Go version that the module supports. Empty skips the oldest job.
+        type: string
+        default: ""
+      oldest-build:
+        description: The build command of the oldest job.
+        type: string
+        default: go build ./...
+      oldest-test:
+        description: The vet and test commands of the oldest job.
+        type: string
+        default: go vet ./... && go test ./...
+      cross-goos:
+        description: The GOOS values (spaces between) for the cross job. Empty skips the cross job.
+        type: string
+        default: ""
+      timeout-minutes:
+        description: The time limit of the build job.
+        type: number
+        default: 15
+
+permissions:
+  contents: read
+
+env:
+  GOPRIVATE: github.com/D-Modem/*
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+    env:
+      GOTOOLCHAIN: ${{ inputs.toolchain-local && 'local' || 'auto' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version: ${{ inputs.go-version }}
+          go-version-file: ${{ inputs.go-version == '' && inputs.go-version-file || '' }}
+          cache: ${{ inputs.cache }}
+
+      - name: Packages
+        if: inputs.packages != ''
+        uses: D-Modem/.github/actions/apt@main
+        with:
+          packages: ${{ inputs.packages }}
+
+      - name: gofmt
+        if: inputs.gofmt
+        run: |
+          out=$(gofmt -l .)
+          [ -z "$out" ] || { echo "::error::not gofmt'd (gofmt -w .):"; echo "$out"; exit 1; }
+
+      - name: go.mod and go.sum tidy
+        if: inputs.tidy != ''
+        env:
+          DIRS: ${{ inputs.tidy }}
+        run: |
+          for d in $DIRS; do
+            echo "== $d"
+            (cd "$d" && go mod tidy -diff)
+          done
+
+      - name: Build
+        if: inputs.build != ''
+        run: ${{ inputs.build }}
+
+      - name: go vet
+        if: inputs.vet != ''
+        run: ${{ inputs.vet }}
+
+      - name: Tests
+        if: inputs.test != ''
+        run: ${{ inputs.test }}
+
+      - name: Extra
+        if: inputs.extra != ''
+        run: ${{ inputs.extra }}
+
+  oldest:
+    if: inputs.oldest-go != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+    env:
+      GOTOOLCHAIN: local
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version: ${{ inputs.oldest-go }}
+          cache: ${{ inputs.cache }}
+
+      - name: Build
+        if: inputs.oldest-build != ''
+        run: ${{ inputs.oldest-build }}
+
+      - name: Tests
+        if: inputs.oldest-test != ''
+        run: ${{ inputs.oldest-test }}
+
+  cross:
+    if: inputs.cross-goos != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version: ${{ inputs.go-version }}
+          go-version-file: ${{ inputs.go-version == '' && inputs.go-version-file || '' }}
+          cache: ${{ inputs.cache }}
+
+      - name: go build for each GOOS
+        env:
+          TARGETS: ${{ inputs.cross-goos }}
+        run: |
+          for os in $TARGETS; do
+            echo "== $os"
+            GOOS=$os go build ./...
+          done

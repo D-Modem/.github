@@ -1,0 +1,213 @@
+# Nightly (reusable).
+#
+# This workflow publishes the "nightly" pre-release of the caller
+# repository. It does not build again. It uses the artifacts of the
+# newest commit on main that has a completed run of each workflow in
+# "workflows". When the release already has that commit, the run stops
+# and the release does not change. Set "force" to publish again.
+#
+# Steps:
+# 1. Pick: find the commit and the run of each workflow. The run IDs go
+#    into the environment as RUN_<WORKFLOW>, in capitals, with "_" for
+#    "." and "-" (for example RUN_CI_YML for ci.yml).
+# 2. Download (if "download" is true): all the artifacts of the run of
+#    the first workflow go into dl/<artifact name>/.
+# 3. Files: the caller's "files-script" runs. It must make the directory
+#    out/ with the files to publish, and the file notes.md with the text
+#    of the release. It gets SHA, GH_TOKEN, GH_REPO and the RUN_*
+#    variables.
+# 4. Publish: the release is updated in place. Its tag moves to the
+#    commit, its text is notes.md, and its files are the files in out/
+#    and SHA256SUMS. Old files that are not in out/ are removed. If a
+#    step fails, the old release stays, and the next run tries again.
+#
+# The "publish-token" secret is optional. When it is given, the publish
+# uses it first, so that the release events start other workflows. If
+# that fails, the publish uses the GITHUB_TOKEN of the workflow.
+#
+# Caller (the job needs "contents: write" and "actions: read"):
+#
+#   jobs:
+#     nightly:
+#       permissions:
+#         contents: write
+#         actions: read
+#       uses: D-Modem/.github/.github/workflows/nightly.yml@main
+#       with:
+#         workflows: ci.yml
+#         force: ${{ inputs.force || false }}
+name: Nightly
+
+on:
+  workflow_call:
+    inputs:
+      workflows:
+        description: The workflow files (spaces between) that must have a completed run on the commit.
+        type: string
+        required: true
+      download:
+        description: Download all the artifacts of the run of the first workflow into dl/.
+        type: boolean
+        default: true
+      files-script:
+        description: The caller's script that makes out/ and notes.md.
+        type: string
+        default: .github/scripts/nightly-files.sh
+      force:
+        description: Publish again, also when main has no new commits.
+        type: boolean
+        default: false
+    secrets:
+      publish-token:
+        description: An optional token for the publish step.
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  nightly:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      actions: read
+    # (one at a time: a second run waits for the first)
+    concurrency:
+      group: nightly-${{ github.repository }}
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # Find the newest commit on main that has a completed run (push or
+      # manual) of each workflow. A run in progress is not used, thus it
+      # does not stop the release: the release uses the run before it.
+      - name: The newest build of main
+        id: pick
+        env:
+          WORKFLOWS: ${{ inputs.workflows }}
+          FORCE: ${{ inputs.force }}
+        run: |
+          set -euo pipefail
+          read -r -a wfs <<<"$WORKFLOWS"
+          [ ${#wfs[@]} -ge 1 ] || { echo "::error::No workflows given"; exit 2; }
+
+          # runs WORKFLOW: the completed runs on main, newest first: "sha id"
+          runs() {
+            gh run list --workflow "$1" --branch main --status completed --limit 50 \
+              --json headSha,databaseId,event \
+              --jq '.[] | select(.event == "push" or .event == "workflow_dispatch") | "\(.headSha) \(.databaseId)"'
+          }
+
+          declare -A list
+          for w in "${wfs[@]}"; do list[$w]=$(runs "$w"); done
+
+          sha=
+          while read -r s _; do
+            [ -n "$s" ] || continue
+            ok=1
+            for w in "${wfs[@]}"; do
+              grep -q "^$s " <<<"${list[$w]}" || { ok=0; break; }
+            done
+            if [ "$ok" = 1 ]; then sha=$s; break; fi
+          done <<<"${list[${wfs[0]}]}"
+
+          if [ -z "$sha" ]; then
+            echo "::error::No commit on main has a completed run of each of: $WORKFLOWS"
+            exit 1
+          fi
+
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "SHA=$sha" >> "$GITHUB_ENV"
+          first=
+          for w in "${wfs[@]}"; do
+            id=$(grep -m1 "^$sha " <<<"${list[$w]}" | cut -d' ' -f2)
+            [ -n "$first" ] || first=$id
+            echo "RUN_$(tr 'a-z.-' 'A-Z__' <<<"$w")=$id" >> "$GITHUB_ENV"
+            echo "$w: run $id"
+          done
+          echo "run=$first" >> "$GITHUB_OUTPUT"
+
+          # (gh writes the error body of a 404 to stdout: no tag is no commit)
+          old=$(gh api "repos/$GH_REPO/git/ref/tags/nightly" --jq .object.sha 2>/dev/null) || old=
+          echo "Commit: $sha (the nightly release has: ${old:-none})"
+          if [ "$sha" = "$old" ] && [ "$FORCE" != true ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "No new commits on main. The nightly release does not change."
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/download-artifact@v8
+        if: steps.pick.outputs.skip == 'false' && inputs.download
+        with:
+          run-id: ${{ steps.pick.outputs.run }}
+          github-token: ${{ github.token }}
+          path: dl
+
+      - name: Files
+        if: steps.pick.outputs.skip == 'false'
+        env:
+          FILES_SCRIPT: ${{ inputs.files-script }}
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          bash "$FILES_SCRIPT"
+          [ -f notes.md ] || { echo "::error::$FILES_SCRIPT made no notes.md"; exit 1; }
+          rm -f out/SHA256SUMS
+          (cd out && sha256sum -- * > SHA256SUMS)
+          ls -l out
+
+      # Update the release in place (see the header). The script runs
+      # in its own bash, so that "set -e" works in the "if" below.
+      - name: Publish
+        if: steps.pick.outputs.skip == 'false'
+        env:
+          PUBLISH_TOKEN: ${{ secrets.publish-token }}
+        run: |
+          cat > "$RUNNER_TEMP/publish.sh" <<'SCRIPT'
+          set -euo pipefail
+          shopt -s nullglob
+          files=(out/*)
+          [ ${#files[@]} -gt 0 ] || { echo "::error::No files to publish in out/"; exit 1; }
+          title="Nightly build ($(date -u +%Y-%m-%d), ${SHA:0:7})"
+
+          # (gh writes the error body of a 404 to stdout: on an error, print nothing)
+          id=$(gh api "repos/$GH_REPO/releases/tags/nightly" --jq .id 2>/dev/null) || id=
+          if [ -z "$id" ]; then
+            # (no release: a new one, its tag made at $SHA)
+            gh release create nightly "${files[@]}" \
+              --prerelease --latest=false --target "$SHA" \
+              --title "$title" --notes-file notes.md
+            exit 0
+          fi
+
+          # the "nightly" tag to $SHA (made if it is not there)
+          if gh api "repos/$GH_REPO/git/ref/tags/nightly" --jq .object.sha >/dev/null 2>&1; then
+            gh api -X PATCH "repos/$GH_REPO/git/refs/tags/nightly" -f sha="$SHA" -F force=true >/dev/null
+          else
+            gh api -X POST "repos/$GH_REPO/git/refs" -f ref=refs/tags/nightly -f sha="$SHA" >/dev/null
+          fi
+          gh release edit nightly --prerelease --latest=false --title "$title" --notes-file notes.md
+          gh release upload nightly "${files[@]}" --clobber
+
+          # the old files that this build did not make
+          keep=$(for f in "${files[@]}"; do basename "$f"; done)
+          gh api "repos/$GH_REPO/releases/$id/assets" --paginate --jq '.[] | "\(.id) \(.name)"' |
+            while read -r aid name; do
+              if ! grep -qxF "$name" <<<"$keep"; then
+                echo "Removing the old file $name"
+                gh api -X DELETE "repos/$GH_REPO/releases/assets/$aid"
+              fi
+            done
+          SCRIPT
+          if [ -n "$PUBLISH_TOKEN" ]; then
+            if GH_TOKEN="$PUBLISH_TOKEN" bash "$RUNNER_TEMP/publish.sh"; then exit 0; fi
+            echo "::warning::The publish with publish-token failed: trying again with GITHUB_TOKEN"
+          fi
+          bash "$RUNNER_TEMP/publish.sh"

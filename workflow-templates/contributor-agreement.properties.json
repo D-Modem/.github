@@ -1,0 +1,6 @@
+{
+  "name": "D-Modem contributor agreement",
+  "description": "Fails a pull request when a commit has no Signed-off-by line with its author's email.",
+  "iconName": "octicon law",
+  "categories": ["Automation"]
+}

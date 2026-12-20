@@ -1,0 +1,7 @@
+{
+  "name": "D-Modem Go CI",
+  "description": "gofmt, go.mod tidy, build, go vet and the tests of a Go module.",
+  "iconName": "octicon package",
+  "categories": ["Go", "Continuous integration"],
+  "filePatterns": ["go.mod$"]
+}
