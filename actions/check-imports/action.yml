@@ -39,7 +39,9 @@ runs:
         IGNORE: ${{ inputs.ignore }}
         FORBID: ${{ inputs.forbid-dlls }}
       run: |
-        set -uo pipefail
+        # (GitHub runs bash with -e. A failed check must not stop the
+        # step before its output is shown, thus -e is off here.)
+        set +e -uo pipefail
         [ -n "${CLANG_RETRO:-}" ] || { echo "::error::CLANG_RETRO is not set: set up the clang-retro toolchain first"; exit 1; }
         check=$(find "$CLANG_RETRO/share" -name check-imports.py | head -1)
         [ -n "$check" ] || { echo "::error::No check-imports.py in $CLANG_RETRO"; exit 1; }
@@ -48,8 +50,7 @@ runs:
         fail=0
         for f in $FILES; do
           echo "== $f ${NT:+(NT $NT)}"
-          out=$(python3 "$check" "${args[@]}" "$f" 2>&1)
-          rc=$?
+          out=$(python3 "$check" "${args[@]}" "$f" 2>&1) && rc=0 || rc=$?
           echo "$out"
           if [ -z "$IGNORE" ]; then
             [ "$rc" = 0 ] || fail=1
