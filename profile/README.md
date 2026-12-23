@@ -34,6 +34,7 @@ For more information, go to the suite website, [d-modem.github.io](https://d-mod
 | --- | --- |
 | [modem-emu](https://github.com/D-Modem/modem-emu) | Runs the original firmware of old modems in software, for interoperability tests |
 | [courier-emu](https://github.com/D-Modem/courier-emu) | Runs the firmware of the USRobotics Courier modems, without the hardware |
+| [firmware](https://github.com/D-Modem/firmware) | Firmware of old modems: chip reads and public update files, with checksums |
 | [modem-test-runner](https://github.com/D-Modem/modem-test-runner) | Tests D-Modem against a physical modem on a different machine, and writes a report |
 
 ## Related libraries
