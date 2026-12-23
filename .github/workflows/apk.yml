@@ -33,6 +33,7 @@
 #         apkbuild: packaging/alpine
 #         repo: login
 #         programs: dmodem-login=./cmd/dmodem-login
+#         files: dmodem-login.conf.sample=samples/dmodem-login.conf.sample
 #         test: dmodem-login -check -config /etc/dmodem-login/dmodem-login.conf
 #       secrets: inherit
 name: Alpine packages
@@ -52,6 +53,10 @@ on:
         description: The Go programs, as NAME=PACKAGE (spaces between). Each one is a source file NAME of the APKBUILD.
         type: string
         required: true
+      files:
+        description: Other files of the repository for the APKBUILD, as NAME=PATH (spaces between), for example sample settings.
+        type: string
+        default: ""
       ldflags:
         description: The -ldflags of go build.
         type: string
@@ -153,15 +158,20 @@ jobs:
           GOARM: ${{ matrix.goarm }}
           GOPRIVATE: github.com/D-Modem/*
           PROGRAMS: ${{ inputs.programs }}
+          FILES: ${{ inputs.files }}
           LDFLAGS: ${{ inputs.ldflags }}
           TAGS: ${{ inputs.tags }}
         run: |
-          # out/bin/NAME for each NAME=PACKAGE; build.sh gets NAME=PATH.
+          # out/bin/NAME for each NAME=PACKAGE. build.sh gets NAME=PATH for
+          # each program and each file of "files".
           args=
           for p in $PROGRAMS; do
             name=${p%%=*}
             go build -trimpath -buildvcs=false -tags "$TAGS" -ldflags "$LDFLAGS" -o "out/bin/$name" "${p#*=}"
             args="$args $name=out/bin/$name"
+          done
+          for f in $FILES; do
+            args="$args $f"
           done
           echo "BINARIES=$args" >> "$GITHUB_ENV"
       - if: matrix.arch != 'x86_64' && matrix.arch != 'x86'

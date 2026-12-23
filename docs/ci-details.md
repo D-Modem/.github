@@ -17,6 +17,7 @@ Name: Alpine packages.
 | `apkbuild` | string | `packaging/alpine` | The folder of the APKBUILD and its other source files. The APKBUILD reads its version from $PKGVER. |
 | `repo` | string | (required) | The name of the apk repository in the URL, <branch>/<repo>/<arch>/. |
 | `programs` | string | (required) | The Go programs, as NAME=PACKAGE (spaces between). Each one is a source file NAME of the APKBUILD. |
+| `files` | string |  | Other files of the repository for the APKBUILD, as NAME=PATH (spaces between), for example sample settings. |
 | `ldflags` | string | `-s -w` | The -ldflags of go build. |
 | `tags` | string |  | The build tags of go build (commas between). |
 | `go-version-file` | string | `go.mod` | The file that gives the Go version. |

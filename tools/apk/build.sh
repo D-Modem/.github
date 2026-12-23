@@ -1,13 +1,14 @@
 #!/bin/sh
 # build.sh - make the apk packages of one APKBUILD for one arch.
 #
-# Usage: build.sh PKGDIR BINARY...
+# Usage: build.sh PKGDIR NAME=PATH...
 #
 # Run it in an Alpine container of the target arch, with the repository
 # at /work and this folder at /work/.ci/tools/apk. PKGDIR is the folder
-# of the APKBUILD and its other source files. Each BINARY is a program
-# that CI built, as NAME=PATH: abuild gets the file PATH as the source
-# NAME. All paths are relative to /work. The packages go to
+# of the APKBUILD and its other source files. Each NAME=PATH is one more
+# source file: a program that CI built, or a file of the repository.
+# abuild gets the file PATH as the source NAME. All paths are relative
+# to /work. The packages go to
 # /work/out/apk/<arch>/.
 #
 # Environment:
@@ -57,7 +58,8 @@ cp "$priv".pub /etc/apk/keys/
 	echo 'PACKAGER="D-Modem Authors <321592+Neo-Desktop@users.noreply.github.com>"'
 } > "$home"/.abuild/abuild.conf
 
-# The package files: the folder of the APKBUILD and the programs.
+# The package files: the folder of the APKBUILD, the programs and the
+# other files.
 pkg=$home/pkg/$(basename "$pkgdir")
 mkdir -p "$pkg"
 cp -R "$pkgdir"/. "$pkg"/
