@@ -40,6 +40,11 @@ sample settings) in one folder, usually `packaging/alpine`. The
 5. The site workflow of the repository puts the files of `gh-pages` in
    its docs, so that the site serves the repository at
    `https://d-modem.github.io/<repository>/<branch>/<repo>/`.
+6. With the `DMODEM_BUMP_TOKEN` secret, the workflow starts `apk.yml` of
+   D-Modem/d-modem.github.io. It puts the packages in the shared
+   repository of the suite, `https://d-modem.github.io/apk/`. Without the
+   secret, the shared repository gets them at its next run (every 30
+   minutes).
 
 The public key is `tools/apk/keys/d-modem-alpine.pub`, the same key as
 the D-PBX packages. The build stops when the secret is not its private

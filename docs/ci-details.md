@@ -27,6 +27,7 @@ Name: Alpine packages.
 | Secret | Required | Description |
 | --- | --- | --- |
 | `APK_BUILD_PRIVATE_KEY` | no |  |
+| `DMODEM_BUMP_TOKEN` | no | A token with Contents: read and write on D-Modem/d-modem.github.io, to start its apk.yml after a publish. |
 
 ## auto-assign.yml
 
