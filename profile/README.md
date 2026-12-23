@@ -11,12 +11,19 @@ For more information, go to the suite website, [d-modem.github.io](https://d-mod
 
 | Repository | What it is |
 | --- | --- |
-| [D-Modem](https://github.com/D-Modem/D-Modem) | The V.92 softmodem: dmodemd, libdmodem and the Asterisk, FreeSWITCH and ARI modules |
+| [D-Modem](https://github.com/D-Modem/D-Modem) | The V.92 softmodem in C++: dmodemd, libdmodem and the Asterisk, FreeSWITCH and ARI modules |
 | [app](https://github.com/D-Modem/app) | The D-Modem app for Android and iOS: a dial-up modem on a SIP call |
-| [gui](https://github.com/D-Modem/gui) | Native desktop apps for Windows, macOS and Linux |
+| [dmodem-go](https://github.com/D-Modem/dmodem-go) | D-Modem written again in pure Go: V.92, V.90, V.34, V.32bis and fax. D-PBX uses it |
+| [gui](https://github.com/D-Modem/gui) | The desktop app for Windows, macOS, Linux and Haiku, with the modem built in |
 | [windows-driver](https://github.com/D-Modem/windows-driver) | A softmodem driver for Windows 95 to XP, with a usual COM port |
 | [hardware](https://github.com/D-Modem/hardware) | pico-serial: RP2040 serial adapters and phone-line USB sticks |
-| [pbx](https://github.com/D-Modem/pbx) | D-PBX: a telephone system for modems, dial-up providers and bulletin boards |
+
+## The telephone system
+
+| Repository | What it is |
+| --- | --- |
+| [pbx](https://github.com/D-Modem/pbx) | D-PBX: a telephone system like Asterisk with FreePBX, for modems, fax, dial-up providers and bulletin boards |
+| [dahdi-alpine](https://github.com/D-Modem/dahdi-alpine) | DAHDI drivers and tools for telephony cards (E1, T1, ISDN, analog), packaged for Alpine Linux |
 
 ## Services for callers
 
