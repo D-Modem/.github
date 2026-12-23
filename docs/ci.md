@@ -15,11 +15,35 @@ A caller job uses a reusable workflow with `uses:`. Use the `@main` ref.
 | `d-modem-bump.yml` | Moves the D-Modem submodule to the latest `main` of D-Modem in a pull request. It can merge the pull request when the checks pass. | app, gui |
 | `nightly.yml` | Publishes the `nightly` pre-release from the artifacts of the newest CI run on `main`. | D-Modem, app, gui |
 | `go.yml` | Examines, builds and tests a Go module. | acts-go, bbs, go-ibmterm, login, retrossl, WebOne-go |
+| `apk.yml` | Builds, tests, signs and publishes the Alpine packages of Go programs for the D-PBX distribution ([Alpine packages](#alpine-packages)). | bbs, login |
 | `go-downstream.yml` | Builds and tests a downstream module (default: bbs) against this module. | go-ibmterm, login |
 
 The GitHub Pages workflow (`site.yml`) is in
 [D-Modem/brand](https://github.com/D-Modem/brand). It is also a reusable
 workflow.
+
+## Alpine packages
+
+`apk.yml` makes the Alpine packages of a repository with Go programs. The
+repository keeps its `APKBUILD` and the files of the package (services,
+sample settings) in one folder, usually `packaging/alpine`. The
+`APKBUILD` reads its version from `$PKGVER`.
+
+1. CI builds each Go program for x86_64, x86, aarch64 and armv7 with no
+   cgo.
+2. `tools/apk/build.sh` runs `abuild` in an Alpine container.
+3. `tools/apk/test.sh` installs the packages on each Alpine branch that
+   is not at end of life, and on edge, and runs the `test` command.
+4. On `main`, `tools/apk/publish.sh` signs the packages and the indexes
+   with the `APK_BUILD_PRIVATE_KEY` secret of the repository. It puts
+   them in the `gh-pages` branch, at `<branch>/<repo>/<arch>/`.
+5. The site workflow of the repository calls `tools/apk/site-packages.sh`
+   so that the site serves the repository at
+   `https://d-modem.github.io/<repository>/<branch>/<repo>/`.
+
+The public key is `tools/apk/keys/d-modem-alpine.pub`, the same key as
+the D-PBX packages. The build stops when the secret is not its private
+half. A pull request gets a throwaway key and publishes nothing.
 
 ## Composite actions
 

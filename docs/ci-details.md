@@ -8,6 +8,24 @@ The header comment of each YAML file tells what it does and shows a caller.
 
 # Reusable workflows
 
+## apk.yml
+
+Name: Alpine packages.
+
+| Input | Type | Default | Description |
+| --- | --- | --- | --- |
+| `apkbuild` | string | `packaging/alpine` | The folder of the APKBUILD and its other source files. The APKBUILD reads its version from $PKGVER. |
+| `repo` | string | (required) | The name of the apk repository in the URL, <branch>/<repo>/<arch>/. |
+| `programs` | string | (required) | The Go programs, as NAME=PACKAGE (spaces between). Each one is a source file NAME of the APKBUILD. |
+| `ldflags` | string | `-s -w` | The -ldflags of go build. |
+| `tags` | string |  | The build tags of go build (commas between). |
+| `go-version-file` | string | `go.mod` | The file that gives the Go version. |
+| `test` | string | `true` | The shell command that checks the installed packages on each Alpine branch. |
+
+| Secret | Required | Description |
+| --- | --- | --- |
+| `APK_BUILD_PRIVATE_KEY` | no |  |
+
 ## auto-assign.yml
 
 Name: Auto-assign issues.
