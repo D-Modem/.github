@@ -37,8 +37,8 @@ sample settings) in one folder, usually `packaging/alpine`. The
 4. On `main`, `tools/apk/publish.sh` signs the packages and the indexes
    with the `APK_BUILD_PRIVATE_KEY` secret of the repository. It puts
    them in the `gh-pages` branch, at `<branch>/<repo>/<arch>/`.
-5. The site workflow of the repository calls `tools/apk/site-packages.sh`
-   so that the site serves the repository at
+5. The site workflow of the repository puts the files of `gh-pages` in
+   its docs, so that the site serves the repository at
    `https://d-modem.github.io/<repository>/<branch>/<repo>/`.
 
 The public key is `tools/apk/keys/d-modem-alpine.pub`, the same key as

@@ -11,8 +11,8 @@
 # - publish: on a push to main or "Run workflow", with the secret
 #   APK_BUILD_PRIVATE_KEY: the packages go to the gh-pages branch, at
 #   <branch>/<repo>/<arch>/, with an index for each Alpine branch. The
-#   caller then deploys its site with tools/apk/site-packages.sh, so the
-#   repository is at https://d-modem.github.io/<repository>/<branch>/<repo>/.
+#   caller then deploys its site with the gh-pages files in its docs, so
+#   the repository is at https://d-modem.github.io/<repository>/<branch>/<repo>/.
 #
 # A pull request gets a throwaway key and publishes nothing.
 #
@@ -69,6 +69,10 @@ on:
         description: The file that gives the Go version.
         type: string
         default: go.mod
+      tools-ref:
+        description: The branch or commit of D-Modem/.github that gives tools/apk. Change it only to test a change to this workflow.
+        type: string
+        default: main
       test:
         description: The shell command that checks the installed packages on each Alpine branch.
         type: string
@@ -146,6 +150,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: D-Modem/.github
+          ref: ${{ inputs.tools-ref }}
           path: .ci
       - uses: actions/setup-go@v7
         with:
@@ -224,6 +229,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: D-Modem/.github
+          ref: ${{ inputs.tools-ref }}
           path: .ci
       - uses: actions/download-artifact@v8
         with:

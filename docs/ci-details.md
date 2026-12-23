@@ -21,6 +21,7 @@ Name: Alpine packages.
 | `ldflags` | string | `-s -w` | The -ldflags of go build. |
 | `tags` | string |  | The build tags of go build (commas between). |
 | `go-version-file` | string | `go.mod` | The file that gives the Go version. |
+| `tools-ref` | string | `main` | The branch or commit of D-Modem/.github that gives tools/apk. Change it only to test a change to this workflow. |
 | `test` | string | `true` | The shell command that checks the installed packages on each Alpine branch. |
 
 | Secret | Required | Description |
