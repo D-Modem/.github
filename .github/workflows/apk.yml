@@ -13,6 +13,9 @@
 #   <branch>/<repo>/<arch>/, with an index for each Alpine branch. The
 #   caller then deploys its site with the gh-pages files in its docs, so
 #   the repository is at https://d-modem.github.io/<repository>/<branch>/<repo>/.
+#   With the DMODEM_BUMP_TOKEN secret, it then tells D-Modem/d-modem.github.io
+#   to make the shared repository again (https://d-modem.github.io/apk/).
+#   Without it, the shared repository gets the packages in 30 minutes.
 #
 # A pull request gets a throwaway key and publishes nothing.
 #
@@ -79,6 +82,9 @@ on:
         default: "true"
     secrets:
       APK_BUILD_PRIVATE_KEY:
+        required: false
+      DMODEM_BUMP_TOKEN:
+        description: "A token with Contents: read and write on D-Modem/d-modem.github.io, to start its apk.yml after a publish."
         required: false
     outputs:
       published:
@@ -270,3 +276,17 @@ jobs:
               -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
               commit --quiet -m "Packages $VERSION from run $GITHUB_RUN_ID"
           git push --force origin HEAD:gh-pages
+      - name: Start the shared repository
+        env:
+          TOKEN: ${{ secrets.DMODEM_BUMP_TOKEN }}
+        run: |
+          # The scheduled run of d-modem.github.io also gets the packages,
+          # so a failure here is only a warning.
+          if [ -z "$TOKEN" ]; then
+            echo "No DMODEM_BUMP_TOKEN: the shared repository gets the packages at its next scheduled run."
+            exit 0
+          fi
+          curl -fsS -X POST -H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/D-Modem/d-modem.github.io/dispatches \
+            -d "{\"event_type\":\"apk-published\",\"client_payload\":{\"repository\":\"$GITHUB_REPOSITORY\"}}" ||
+            echo "::warning::Could not start apk.yml of D-Modem/d-modem.github.io"
