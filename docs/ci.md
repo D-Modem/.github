@@ -37,10 +37,7 @@ sample settings) in one folder, usually `packaging/alpine`. The
 4. On `main`, `tools/apk/publish.sh` signs the packages and the indexes
    with the `APK_BUILD_PRIVATE_KEY` secret of the repository. It puts
    them in the `gh-pages` branch, at `<branch>/<repo>/<arch>/`.
-5. The site workflow of the repository puts the files of `gh-pages` in
-   its docs, so that the site serves the repository at
-   `https://d-modem.github.io/<repository>/<branch>/<repo>/`.
-6. With the `DMODEM_BUMP_TOKEN` secret, the workflow starts `apk.yml` of
+5. With the `DMODEM_BUMP_TOKEN` secret, the workflow starts `apk.yml` of
    D-Modem/d-modem.github.io. It puts the packages in the shared
    repository of the suite, `https://d-modem.github.io/apk/`. Without the
    secret, the shared repository gets them at its next run (every 30

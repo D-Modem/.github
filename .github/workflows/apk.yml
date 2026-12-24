@@ -11,11 +11,11 @@
 # - publish: on a push to main or "Run workflow", with the secret
 #   APK_BUILD_PRIVATE_KEY: the packages go to the gh-pages branch, at
 #   <branch>/<repo>/<arch>/, with an index for each Alpine branch. The
-#   caller then deploys its site with the gh-pages files in its docs, so
-#   the repository is at https://d-modem.github.io/<repository>/<branch>/<repo>/.
-#   With the DMODEM_BUMP_TOKEN secret, it then tells D-Modem/d-modem.github.io
-#   to make the shared repository again (https://d-modem.github.io/apk/).
-#   Without it, the shared repository gets the packages in 30 minutes.
+#   gh-pages branch is only the source of the shared repository of the
+#   suite, https://d-modem.github.io/apk/. With the DMODEM_BUMP_TOKEN
+#   secret, the job tells D-Modem/d-modem.github.io to make the shared
+#   repository again. Without it, the shared repository gets the
+#   packages in 30 minutes.
 #
 # A pull request gets a throwaway key and publishes nothing.
 #
