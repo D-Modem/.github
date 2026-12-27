@@ -5,7 +5,7 @@ D-Modem is an open V.92 softmodem. It connects dial-up modems, terminals and old
 
 The D-Modem suite contains the modem, apps for desktop and mobile, open hardware, a telephone system, and services for modem callers. Its aim is to work with as many standards, external modems and hosts as possible.
 
-For more information, go to the suite website, [d-modem.github.io](https://d-modem.github.io/).
+For more information, go to the suite website, [d-modem.github.io](https://d-modem.github.io/). Most repositories also have their own website at `d-modem.github.io/<repository>`.
 
 ## The modem
 
@@ -30,7 +30,7 @@ For more information, go to the suite website, [d-modem.github.io](https://d-mod
 | Repository | What it is |
 | --- | --- |
 | [login](https://github.com/D-Modem/login) | dmodem-login: the login, menu and LDAP provider for dial-up callers |
-| [bbs](https://github.com/D-Modem/bbs) | A bulletin board for telnet, SSH, TN3270 and modem callers |
+| [bbs](https://github.com/D-Modem/bbs) | A bulletin board for telnet, SSH, TN3270, TN5250 and modem callers |
 | [WebOne-go](https://github.com/D-Modem/WebOne-go) | An HTTP proxy that lets old web browsers open modern websites |
 | [speaking-clock](https://github.com/D-Modem/speaking-clock) | A telephone speaking clock for Asterisk, FreePBX and FreeSWITCH |
 | [acts-go](https://github.com/D-Modem/acts-go) | A server and a client for ACTS, the dial-up time service of NIST |
@@ -50,14 +50,14 @@ For more information, go to the suite website, [d-modem.github.io](https://d-mod
 | --- | --- |
 | [go-ibmterm](https://github.com/D-Modem/go-ibmterm) | A Go library for TN3270 and TN5250 terminal servers, used by bbs |
 | [retrossl](https://github.com/D-Modem/retrossl) | SSL 2.0, SSL 3.0 and TLS 1.0 for old clients, in Go |
-| [re](https://github.com/D-Modem/re) | A copy of libre from baresip: the SIP, RTP and async IO library of D-Modem |
+| [re](https://github.com/D-Modem/re) | The D-Modem fork of libre from baresip: the SIP, RTP and async I/O library of D-Modem |
 
 ## The project
 
 | Repository | What it is |
 | --- | --- |
 | [brand](https://github.com/D-Modem/brand) | Logos, colours, type, the naming guide and the shared website theme |
-| [d-modem.github.io](https://github.com/D-Modem/d-modem.github.io) | The suite website |
+| [D-Modem.github.io](https://github.com/D-Modem/D-Modem.github.io) | The suite website |
 
 ## Licence
 
