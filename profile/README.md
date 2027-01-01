@@ -1,6 +1,8 @@
 <img src="https://raw.githubusercontent.com/D-Modem/brand/main/banner/suite.png" alt="D-Modem: an open V.92 softmodem suite" width="100%">
 # D-Modem
 
+[![maintained by Neo-Desktop](https://raw.githubusercontent.com/Neo-Desktop/Neo-Desktop/main/brand/neo-desktop-tag.svg)](https://github.com/Neo-Desktop)
+
 D-Modem is an open V.92 softmodem. It connects dial-up modems, terminals and old computers to modern telephone systems through SIP and VoIP.
 
 The D-Modem suite contains the modem, apps for desktop and mobile, open hardware, a telephone system, and services for modem callers. Its aim is to work with as many standards, external modems and hosts as possible.
